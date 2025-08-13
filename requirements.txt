@@ -1,0 +1,7 @@
+fastapi
+uvicorn[standard]
+websockets
+aiohttp
+python-magic; platform_system!='Windows'
+python-nmap; extra == 'nmap'
+scapy-python3

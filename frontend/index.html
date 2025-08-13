@@ -1,0 +1,58 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Network Mapper</title>
+  <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+  <style>
+    body { font-family: Arial, sans-serif; margin:0; padding:0; }
+    #top { background:#222; color:#fff; padding:10px; }
+    #chart { width:100%; height: calc(100vh - 50px); }
+    #controls { padding:8px; background:#f7f7f7; }
+    #status { font-size:0.9rem; color:#666; }
+  </style>
+</head>
+<body>
+  <div id="top">
+    <strong>Network Mapper</strong>
+    <span id="status">disconnected</span>
+  </div>
+  <div id="controls">
+    <button id="start">Start Live</button>
+    <button id="stop">Stop</button>
+    <label>Mode:
+      <select id="mode"><option value="simulate">Simulate</option><option value="live">Live</option></select>
+    </label>
+  </div>
+  <div id="chart"></div>
+
+  <script>
+  let nodes = new vis.DataSet([]);
+  let edges = new vis.DataSet([]);
+  let network = new vis.Network(document.getElementById('chart'), { nodes, edges }, {
+    nodes: { shape: 'dot', size:16, font: { multi: true } },
+    edges: { arrows: { to: false } },
+    physics: { stabilization: true }
+  });
+
+  let ws = null;
+  document.getElementById('start').onclick = () => {
+    if (ws) ws.close();
+    const mode = document.getElementById('mode').value;
+    const params = new URLSearchParams({mode});
+    ws = new WebSocket((location.protocol==='https:'?'wss://':'ws://') + location.host + '/ws');
+    ws.onopen = () => document.getElementById('status').innerText = 'connected';
+    ws.onmessage = (evt) => {
+      const d = JSON.parse(evt.data);
+      // replace dataset
+      nodes.clear();
+      edges.clear();
+      d.nodes.forEach(n=>nodes.add(n));
+      d.edges.forEach(e=>edges.add(e));
+    };
+    ws.onclose = ()=> document.getElementById('status').innerText='disconnected';
+  }
+  document.getElementById('stop').onclick = ()=> { if(ws) ws.close(); ws=null; }
+  </script>
+</body>
+</html>
